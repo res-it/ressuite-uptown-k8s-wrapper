@@ -1,0 +1,32 @@
+{{- $adm := index .Values.uptown "uptown-adm" -}}
+{{- if $adm.enabled }}
+{{- $existingConfigMaps := $adm.existingConfigMaps | default dict -}}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ tpl (required "uptown.uptown-adm.existingConfigMaps.config is required" (get $existingConfigMaps "config")) . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ include "chart-wrapper.admAppLabel" . }}
+    {{- include "chart-wrapper.labels" . | nindent 4 }}
+data:
+  {{ (.Files.Glob "files/adm/*").AsConfig | nindent 2 }}
+  {{- $commonConfigPath := "files/UpTown_ConnectionsConfigurationFile.xml" }}
+  UpTown_ConnectionsConfigurationFile.xml: |
+{{ tpl (required (printf "Missing %s" $commonConfigPath) (.Files.Get $commonConfigPath)) . | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ tpl (required "uptown.uptown-adm.existingConfigMaps.files is required" (get $existingConfigMaps "files")) . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ include "chart-wrapper.admAppLabel" . }}
+    {{- include "chart-wrapper.labels" . | nindent 4 }}
+data:
+  {{ (.Files.Glob "files/adm/*").AsConfig | nindent 2 }}
+  {{- $commonFilesConfigPath := "files/UpTown_ConnectionsConfigurationFile.xml" }}
+  UpTown_ConnectionsConfigurationFile.xml: |
+{{ tpl (required (printf "Missing %s" $commonFilesConfigPath) (.Files.Get $commonFilesConfigPath)) . | indent 4 }}
+{{- end }}

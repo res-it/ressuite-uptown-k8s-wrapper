@@ -1,0 +1,51 @@
+{{- $task := index .Values.uptown "uptown-task" -}}
+{{- if $task.enabled }}
+{{- $existingConfigMaps := $task.existingConfigMaps | default dict -}}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ tpl (required "uptown.uptown-task.existingConfigMaps.config is required" (get $existingConfigMaps "config")) . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ include "chart-wrapper.taskAppLabel" . }}
+    {{- include "chart-wrapper.labels" . | nindent 4 }}
+data:
+  {{- $applicationFiles := .Files.Glob "files/task/application.properties" }}
+  {{- if $applicationFiles }}
+  {{ $applicationFiles.AsConfig | nindent 2 }}
+  {{- end }}
+  {{- $ctmConfigPath := "files/task/CTMConn.properties" }}
+  {{- with .Files.Get $ctmConfigPath }}
+  CTMConn.properties: |
+{{ printf "%s\n" . | nindent 4 }}
+  {{- end }}
+  {{- $ldapFiles := .Files.Glob "files/task/ldap.properties" }}
+  {{- if $ldapFiles }}
+  {{ $ldapFiles.AsConfig | nindent 2 }}
+  {{- end }}
+  {{- $log4jFiles := .Files.Glob "files/task/log4j.properties" }}
+  {{- if $log4jFiles }}
+  {{ $log4jFiles.AsConfig | nindent 2 }}
+  {{- end }}
+  {{- $sqlCodeFiles := .Files.Glob "files/task/StandardSQLCodes.xml" }}
+  {{- if $sqlCodeFiles }}
+  {{ $sqlCodeFiles.AsConfig | nindent 2 }}
+  {{- end }}
+  {{- $schmonDtdFiles := .Files.Glob "files/task/schmonconfig.dtd" }}
+  {{- if $schmonDtdFiles }}
+  {{ $schmonDtdFiles.AsConfig | nindent 2 }}
+  {{- end }}
+  {{- $commonConfigPath := "files/UpTown_ConnectionsConfigurationFile.xml" }}
+  {{- $ftpConfigPath := "files/task/FTPP2P.properties" }}
+  {{- $licensePath := "files/task/ressuite.lic" }}
+  {{- $schmonConfigPath := "files/task/UpTown_Full_schmonconfig.xml" }}
+  UpTown_ConnectionsConfigurationFile.xml: |
+{{ tpl (required (printf "Missing %s" $commonConfigPath) (.Files.Get $commonConfigPath)) . | indent 4 }}
+  FTPP2P.properties: |
+{{ required (printf "Missing %s" $ftpConfigPath) (.Files.Get $ftpConfigPath) | nindent 4 }}
+  ressuite.lic: |
+{{ printf "%s\n" (required (printf "Missing %s" $licensePath) (.Files.Get $licensePath)) | nindent 4 }}
+  UpTown_Full_schmonconfig.xml: |
+{{ required (printf "Missing %s" $schmonConfigPath) (.Files.Get $schmonConfigPath) | indent 4 }}
+{{- end }}
